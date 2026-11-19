@@ -142,3 +142,17 @@ uri = "file://attached_assets/generated_images/fresatanika_ad_cuadrado.png"
 type = "image"
 title = "Imagen cuadrada para anuncios (1:1)"
 logical_id = "c18b5162-7f2e-4d66-9ab2-0412e353d7dd"
+
+[[outputs]]
+id = "zRZDCSK3CoPhH9IvAaGDf"
+uri = "file://attached_assets/generated_images/fresatanika_binance_avatar.png"
+type = "image"
+title = "Foto de perfil · Fresatanika"
+description = "Avatar cuadrado con el logo de la página en rosa metálico y reflejos holográficos, preparado para recorte circular."
+logical_id = "25dfae62-1899-4dbc-b603-93d902b1aaa4"
+content_hash = "sha256:1b50d2c4cf0ea6d599c44d2d4e8ef76e08d9692af3e59c7688977214186e4607"
+size = 1182942
+mtime_ms = 1795110272576
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:15dade99-46d0-413a-9f7c-7dc2eb4c4420/25dfae62-1899-4dbc-b603-93d902b1aaa4/24ec0682-1c7d-4f32-aa81-170b15b313a6"
+storage_version_token = "1795110283072568"
+content_type = "image/png"
