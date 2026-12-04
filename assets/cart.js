@@ -900,8 +900,8 @@
       '<input class="fc-input" id="fc-cliente-nombre" type="text" placeholder="Tu nombre completo"' +
       (estado.cliente && estado.cliente.nombre ? ' value="' + esc(estado.cliente.nombre) + '"' : '') + '>' +
       (hayNormal
-        ? '<label class="fc-label">WhatsApp o red social <span class="fc-req">*</span></label>' +
-          '<input class="fc-input" id="fc-contacto" type="text" placeholder="Para entregarte la evidencia">'
+        ? '<label class="fc-label">Usuario de Telegram o red social <span class="fc-req">*</span></label>' +
+          '<input class="fc-input" id="fc-contacto" type="text" placeholder="Ej: @tu_usuario de Telegram">'
         : '');
 
     var paso2 = mismosHtml + bloques;
@@ -1096,7 +1096,7 @@
     var nombre = (document.getElementById('fc-cliente-nombre') || {}).value || '';
     if (!nombre.trim()) { msgCheckout('Escribe tu nombre y apellido.'); return false; }
     var contactoEl = document.getElementById('fc-contacto');
-    if (contactoEl && !contactoEl.value.trim()) { msgCheckout('Escribe tu WhatsApp o red social.'); return false; }
+    if (contactoEl && !contactoEl.value.trim()) { msgCheckout('Escribe tu usuario de Telegram o red social.'); return false; }
     return true;
   }
 
@@ -1270,7 +1270,7 @@
         if (!p.objetivo_nombre && !p.objetivo_fecha_nac && !p.foto_campo) {
           msgCheckout('Faltan los datos de la persona para: ' + it.nombre + '.'); return;
         }
-        if (!contacto.trim()) { msgCheckout('Escribe tu WhatsApp o red social.'); return; }
+        if (!contacto.trim()) { msgCheckout('Escribe tu usuario de Telegram o red social.'); return; }
       }
     }
 

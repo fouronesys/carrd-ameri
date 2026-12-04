@@ -30,7 +30,7 @@
     'El trabajo se agenda únicamente cuando el pago esté <strong>totalmente cancelado</strong>.',
     '<strong>No se realizan reembolsos</strong> después de haber realizado el pago.',
     'Si deseas el hechizo con urgencia (mismo día o en los tres días siguientes), se aplica el recargo indicado en el resumen del pedido.',
-    'Al realizar el pago, envía el comprobante junto con tus datos (nombre completo y fecha de nacimiento) por TikTok o WhatsApp.',
+    'Al realizar el pago, envía el comprobante junto con tus datos (nombre completo y fecha de nacimiento) por TikTok o Telegram.',
     'Si el servicio incluye a otra persona, también debes enviar sus datos o signo zodiacal.',
     'Lunes a viernes: 1:40 p.m. a 9:30 p.m. (hora Colombia). Sábados: 11:30 a.m. a 5:30 p.m.',
     'Al pagar se asume que leíste <strong>TODAS</strong> las aclaraciones y las aceptas.'
@@ -249,8 +249,8 @@
       '  <input type="text" class="wm-input" id="wm-extra-h2" placeholder="Hechizo 2 (opcional)" autocomplete="off">',
       '  <input type="text" class="wm-input" id="wm-extra-h3" placeholder="Hechizo 3 (opcional)" autocomplete="off">',
       '</div>',
-      '<label class="wm-label wm-normal-only">WhatsApp o red social para entregarte la evidencia <span class="wm-req">*</span>',
-      '  <input type="text" class="wm-input" id="wm-contacto" placeholder="Ej: WhatsApp +57 300 123 4567 o @tu_usuario" autocomplete="tel">',
+      '<label class="wm-label wm-normal-only">Usuario de Telegram o red social para entregarte la evidencia <span class="wm-req">*</span>',
+      '  <input type="text" class="wm-input" id="wm-contacto" placeholder="Ej: @tu_usuario de Telegram" autocomplete="off">',
       '</label>',
       '<div class="wm-fieldset wm-normal-only">',
       '  <div class="wm-fieldset-tit">Datos de la persona a trabajar</div>',
@@ -527,7 +527,7 @@
         }
       } else {
         contacto = inpContacto.value.trim();
-        if (!contacto) { mostrarError('Escribe tu WhatsApp o red social para entregarte la evidencia.'); return; }
+        if (!contacto) { mostrarError('Escribe tu usuario de Telegram o red social para entregarte la evidencia.'); return; }
         foto = inpObjFoto.files && inpObjFoto.files[0];
         if (!inpObjNombre.value.trim() && !inpObjFecha.value && !foto) {
           mostrarError('Proporciona los datos de la persona o sube una foto.');

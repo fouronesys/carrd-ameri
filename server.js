@@ -71,9 +71,9 @@ function firmaIntegridadWompi(referencia, montoCentavos, moneda) {
   return crypto.createHash('sha256').update(cadena).digest('hex');
 }
 
-// Contacto directo por WhatsApp (solo dígitos, con código de país). Se usa en la
-// página de gracias y en "Mis consultas" para acompañar al cliente tras la compra.
-const CONTACTO_WHATSAPP = (process.env.WHATSAPP || '18492472516').replace(/[^0-9]/g, '');
+// Usuario de Telegram para el contacto público de Fresatanika.
+const CONTACTO_TELEGRAM = (process.env.TELEGRAM_USERNAME || 'archiveslucifer')
+  .trim().replace(/^@/, '');
 
 // Programa de fidelidad "Círculo íntimo": cada consulta pagada suma un sello y,
 // al alcanzar el objetivo, el cliente desbloquea una recompensa.
@@ -798,7 +798,7 @@ app.get('/api/config', function (req, res) {
   res.json({
     wompiPublicKey: WOMPI_PUBLIC_KEY,
     comision: { pct: WOMPI_COM_PCT, fijo: WOMPI_COM_FIJO, iva: WOMPI_IVA },
-    whatsapp: CONTACTO_WHATSAPP,
+    telegram: CONTACTO_TELEGRAM,
   });
 });
 
@@ -1069,7 +1069,7 @@ app.post('/api/booking', function (req, res) {
       }
 
       const contacto = (b.contacto || '').toString().trim();
-      if (!contacto) return res.status(400).json({ error: 'Escribe tu WhatsApp o red social para entregarte la evidencia.' });
+      if (!contacto) return res.status(400).json({ error: 'Escribe tu usuario de Telegram o red social para entregarte la evidencia.' });
 
       const itemAutorizado = await resolverServicioCompra({
         catalogo_id: b.catalogo_id, nombre: b.producto,
@@ -1239,7 +1239,7 @@ app.get('/gracias/:ref', async function (req, res) {
   }
 
   const regActual = (await db.obtenerPorRef(ref)) || registro;
-  res.send(templates.paginaGracias({ estado: estado, reg: regActual, whatsapp: CONTACTO_WHATSAPP }));
+  res.send(templates.paginaGracias({ estado: estado, reg: regActual, telegram: CONTACTO_TELEGRAM }));
 });
 
 /* ---------- Checkout combinado del carrito (varios servicios, un solo pago) ---------- */
@@ -1295,7 +1295,7 @@ app.post('/api/checkout', function (req, res) {
       // no necesitan datos de la persona ni de contacto).
       const hayServicioNormal = items.some(function (it) { return !it.es_extra && !it.es_adelanto; });
       if (hayServicioNormal && !contacto) {
-        return res.status(400).json({ ok: false, error: 'Escribe tu WhatsApp o red social para entregarte la evidencia.' });
+        return res.status(400).json({ ok: false, error: 'Escribe tu usuario de Telegram o red social para entregarte la evidencia.' });
       }
 
       // --- Validación y cálculo de precios AUTORITATIVO en el servidor ---
@@ -1380,7 +1380,7 @@ app.post('/api/checkout', function (req, res) {
       }
 
       if (preparados.some(function (p) { return !p.esExtra; }) && !contacto) {
-        return res.status(400).json({ ok: false, error: 'Escribe tu WhatsApp o red social para entregarte la evidencia.' });
+        return res.status(400).json({ ok: false, error: 'Escribe tu usuario de Telegram o red social para entregarte la evidencia.' });
       }
 
       // La comisión de Wompi se aplica UNA sola vez sobre el total (no por servicio).
@@ -1492,7 +1492,7 @@ app.get('/pedido/:pedidoRef', async function (req, res) {
     pedidoRef: pedidoRef,
     total: totalPedido,
     metodo: primero.metodo,
-    whatsapp: CONTACTO_WHATSAPP,
+    telegram: CONTACTO_TELEGRAM,
   }));
 });
 
@@ -2368,7 +2368,7 @@ app.get('/admin/foto/:nombre', requiereAdmin, function (req, res) {
 /* ---------- Evidencia del trabajo ---------- */
 // El administrador sube imágenes + notas de la evidencia y (si el cliente está
 // registrado) se le envían por correo. Siempre queda un enlace público con token
-// para poder compartirlo también por WhatsApp.
+// para poder compartirlo también por Telegram.
 const subirEvidencia = cargaProtegida(upload.array('fotos', 10));
 app.post('/admin/evidencia/:ref/no-recibida', mismoOrigen, requiereAdmin, soloAdmin, async function (req, res) {
   res.set('Cache-Control', 'no-store');

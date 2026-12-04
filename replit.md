@@ -10,6 +10,10 @@ Tienda e-commerce en español de servicios espirituales.
 - **Carrito y cuenta (frontend):** `assets/cart.js`.
 - **Página principal:** `index.html`.
 
+## Contacto
+- El contacto público oficial es Telegram `@archiveslucifer` (`https://t.me/archiveslucifer`).
+- Usar Telegram en los enlaces y formularios nuevos; conservar sin cambios los contactos históricos guardados en pedidos.
+
 ## Estética
 - Todo el contenido de cara al cliente está en español.
 - Estilo "dark mistic": fondo `#100109`, rosa `#F0A3C3`, vino `#7D3754`.

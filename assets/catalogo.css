@@ -132,7 +132,7 @@ select.fsb-input {
   .fsb-trigger { min-width: 88px; gap: 5px; padding: 0 10px; }
   .fsb-q { padding: 0 8px; }
   .fsb-popover { padding-left: 15px; padding-right: 15px; }
-  /* Dejar que el último servicio suba por encima de WhatsApp/cuenta/carrito. */
+  /* Dejar que el último servicio suba por encima de Telegram/cuenta/carrito. */
   #hechizos-section, #lecturas-section { padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
   #hechizos-section .wm-pay-btn, #lecturas-section .wm-pay-btn {
     display: flex; align-items: center; justify-content: center;

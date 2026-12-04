@@ -13,6 +13,7 @@ Object.assign(process.env, {
   ADMIN_PASSWORD: 'admin-fixture-wompi',
   WOMPI_PUBLIC_KEY: 'pub_test_sintetica', WOMPI_PRIVATE_KEY: 'prv_test_sintetica',
   WOMPI_EVENTS_SECRET: 'eventos-sinteticos',
+  TELEGRAM_USERNAME: 'archiveslucifer',
 });
 function sustituir(nombre, exports) {
   const id = require.resolve(nombre);
@@ -96,7 +97,14 @@ test('Confirmación Wompi por HTTP, retorno y reconciliación sin servicios real
   try {
     const config = await (await global.fetch(base + '/api/config')).json();
     assert.equal(config.wompiPublicKey, 'pub_test_sintetica');
+    assert.equal(config.telegram, 'archiveslucifer');
+    assert.equal(Object.hasOwn(config, 'whatsapp'), false);
     assert.ok(!JSON.stringify(config).includes('prv_test_sintetica'), 'La llave privada nunca llega al navegador');
+    const paginaGracias = require('../lib/templates').paginaGracias({
+      estado: 'agendado', reg: { ref: 'FRESA-TELEGRAM' }, telegram: config.telegram,
+    });
+    assert.match(paginaGracias, /href="https:\/\/t\.me\/archiveslucifer"/);
+    assert.doesNotMatch(paginaGracias, /wa\.me|whatsapp|18492472516/i);
     for (const esPedido of [false, true]) {
       const tipo = esPedido ? 'pedido' : 'individual';
       await t.test(tipo + ': confirmaciones concurrentes y eventos repetidos no duplican correo ni vaciado', async () => {

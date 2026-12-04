@@ -9389,8 +9389,8 @@ body.is-instant::after {
                 font-size: 0.625em;
         }
 }
-/* --- Ícono flotante de WhatsApp (estilo catálogo) --- */
-#wa-flotante {
+/* --- Acceso flotante a Telegram (estilo catálogo) --- */
+#telegram-flotante {
 position: fixed;
 left: 1.5rem;
 bottom: 1.5rem;
@@ -9400,7 +9400,7 @@ font-family: 'Poppins', sans-serif;
 width: 3.5rem;
 height: 3.5rem;
 }
-#wa-flotante .wa-icon {
+#telegram-flotante .tg-icon {
 display: flex;
 align-items: center;
 justify-content: center;
@@ -9412,14 +9412,14 @@ border-radius: 50%;
 border: 1px solid rgba(240,163,195,0.22);
 box-shadow: 0 10px 26px rgba(0,0,0,0.45), 0 3px 8px rgba(95,39,64,0.45), inset 0 1px 1px rgba(255,255,255,0.18);
 transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s ease, border-color 0.22s ease;
-animation: wa-float 3.2s ease-in-out infinite;
+animation: tg-float 3.2s ease-in-out infinite;
 }
-#wa-flotante:hover .wa-icon {
+#telegram-flotante:hover .tg-icon {
 transform: translateY(-3px) scale(1.05);
 border-color: rgba(240,163,195,0.5);
 box-shadow: 0 16px 34px rgba(0,0,0,0.5), 0 5px 12px rgba(95,39,64,0.5), inset 0 1px 1px rgba(255,255,255,0.24);
 }
-#wa-flotante .wa-globo {
+#telegram-flotante .tg-globo {
 position: absolute;
 bottom: calc(100% + 0.6rem);
 left: 0;
@@ -9435,17 +9435,17 @@ border-radius: 0.85rem 0.85rem 0.85rem 0.2rem;
 box-shadow: 0 8px 24px rgba(0,0,0,0.22);
 border: 1px solid rgba(125,55,84,0.12);
 transform-origin: bottom left;
-animation: wa-globo-in 0.5s cubic-bezier(0.22,1,0.36,1) 0.4s both;
+animation: tg-globo-in 0.5s cubic-bezier(0.22,1,0.36,1) 0.4s both;
 transition: opacity 0.4s ease, transform 0.4s ease, visibility 0.4s ease;
 }
-#wa-flotante.wa-colapsado .wa-globo {
+#telegram-flotante.tg-colapsado .tg-globo {
 animation: none;
 opacity: 0;
 visibility: hidden;
 transform: translateY(6px) scale(0.92);
 pointer-events: none;
 }
-#wa-flotante .wa-globo strong {
+#telegram-flotante .tg-globo strong {
 display: block;
 margin-top: 0.12rem;
 color: #7D3754;
@@ -9453,7 +9453,7 @@ font-weight: 700;
 font-size: 0.74rem;
 letter-spacing: 0.1px;
 }
-#wa-flotante .wa-globo::after {
+#telegram-flotante .tg-globo::after {
 content: "";
 position: absolute;
 left: 1.4rem;
@@ -9463,23 +9463,23 @@ border-style: solid;
 border-color: rgba(255,255,255,0.97) transparent transparent transparent;
 filter: drop-shadow(0 2px 1px rgba(0,0,0,0.06));
 }
-@keyframes wa-float {
+@keyframes tg-float {
 0%, 100% { transform: translateY(0); }
 50% { transform: translateY(-5px); }
 }
-@keyframes wa-globo-in {
+@keyframes tg-globo-in {
 0% { opacity: 0; transform: translateY(8px) scale(0.9); }
 100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (max-width: 480px) {
-#wa-flotante { left: 1rem; bottom: 1rem; width: 3.2rem; height: 3.2rem; }
-#wa-flotante .wa-icon { width: 3.2rem; height: 3.2rem; }
-#wa-flotante .wa-globo { max-width: 12.5rem; font-size: 0.7rem; padding: 0.6rem 0.8rem; }
-#wa-flotante .wa-globo strong { font-size: 0.76rem; }
+#telegram-flotante { left: 1rem; bottom: 1rem; width: 3.2rem; height: 3.2rem; }
+#telegram-flotante .tg-icon { width: 3.2rem; height: 3.2rem; }
+#telegram-flotante .tg-globo { max-width: 12.5rem; font-size: 0.7rem; padding: 0.6rem 0.8rem; }
+#telegram-flotante .tg-globo strong { font-size: 0.76rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-#wa-flotante .wa-icon { animation: none; }
-#wa-flotante .wa-globo { animation: none; }
+#telegram-flotante .tg-icon { animation: none; }
+#telegram-flotante .tg-globo { animation: none; }
 }
 
 /* Botón destacado hacia el catálogo (inicio) */
