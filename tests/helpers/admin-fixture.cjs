@@ -96,6 +96,21 @@ const db = {
     return { filtros, eventos: copia(eventos.slice(offset, offset + 30)), hayMas: eventos.length > offset + 30 };
   },
   listarAgendamientos: async () => copia([...trabajos.values()].filter(r => !r.trabajo_hecho && !r.eliminado_en)),
+  listarServiciosEntrega: async () => {
+    const cantidades = new Map();
+    [...trabajos.values()].filter(r => r.estado === 'agendado' && !r.trabajo_hecho &&
+      !r.eliminado_en && tipoServicio(r) === 'trabajo' && esServicioEntregable(r) &&
+      typeof r.producto === 'string' && r.producto.trim())
+      .forEach(r => cantidades.set(r.producto, (cantidades.get(r.producto) || 0) + 1));
+    return [...cantidades].map(([nombre, cantidad]) => ({ nombre, cantidad }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  },
+  listarTrabajosEntrega: async servicio => copia([...trabajos.values()].filter(r =>
+    r.producto === servicio && r.estado === 'agendado' && !r.trabajo_hecho &&
+    !r.eliminado_en && tipoServicio(r) === 'trabajo' && esServicioEntregable(r))
+    .map(r => ({ ...r, tipo_servicio: tipoServicio(r) }))
+    .sort((a, b) => Number(require('../../lib/agenda-panel').esAdelantoPrioritario(b)) -
+      Number(require('../../lib/agenda-panel').esAdelantoPrioritario(a)))),
   listarAgendaPanel: async query => {
     const filtros = require('../../lib/agenda-panel').opcionesAgenda(query);
     const grupos = require('../../lib/agenda-clientes').agruparClientes(

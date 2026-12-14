@@ -394,6 +394,46 @@ test('Agenda PostgreSQL: grupos íntegros, prioridad, búsqueda global, entrega 
       assert.ok(!filtrada.registros.some(r => ['CONT-P', 'CONT-V', 'CONT-R'].includes(r.ref)));
       assert.equal(filtrada.vista, primera.vista, 'Cambiar pagos no reordena el recorrido');
     });
+    await t.test('Lista por servicio consulta todas las páginas y solo trabajos pagados aún no realizados', async () => {
+      await db.pool.query('DELETE FROM agendamientos');
+      const datos = Array.from({ length: 20 }, (_, i) => ({
+        ref: `LISTA-${i}`, cliente_id: `LISTA-CLIENTE-${i}`,
+        producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado',
+        pagado_en: `2026-01-${String(i + 1).padStart(2, '0')}`,
+        objetivo_nombre: `Persona ${i}`,
+      }));
+      datos.push(
+        { ref: 'LISTA-INCLUIDO', cliente_id: 'LISTA-INCLUIDO-C', producto: 'Sanaciones',
+          tipo_servicio: 'trabajo', estado: 'agendado', adelanto: 'incluido', pagado_en: '2026-06-01' },
+        { ref: 'LISTA-VINCULADO', cliente_id: 'LISTA-VINCULADO-C', pedido_ref: 'LISTA-PEDIDO',
+          producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado', pagado_en: '2026-06-02' },
+        { ref: 'LISTA-RECARGO', cliente_id: 'LISTA-VINCULADO-C', pedido_ref: 'LISTA-PEDIDO',
+          producto: 'Adelanto (urgencia)', tipo_servicio: 'trabajo', adelanto: 'solo',
+          adelanto_servicio_ref: 'LISTA-VINCULADO', estado: 'agendado', pagado_en: '2026-06-02' },
+        { ref: 'LISTA-LECTURA', producto: 'Sanaciones', tipo_servicio: 'lectura', estado: 'agendado' },
+        { ref: 'LISTA-PENDIENTE', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'pendiente_pago' },
+        { ref: 'LISTA-RECHAZADO', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'rechazado' },
+        { ref: 'LISTA-HECHO', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado', trabajo_hecho: true },
+        { ref: 'LISTA-ELIMINADO', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado', eliminado_en: '2026-01-01' },
+        { ref: 'LISTA-OTRO', producto: 'Amarres dulces', tipo_servicio: 'trabajo', estado: 'agendado' },
+      );
+      await db.pool.query(`INSERT INTO agendamientos(ref,data)
+        SELECT value->>'ref', value FROM jsonb_array_elements($1::jsonb)`, [JSON.stringify(datos)]);
+
+      const servicios = await db.listarServiciosEntrega();
+      assert.deepEqual(servicios, [
+        { nombre: 'Amarres dulces', cantidad: 1 },
+        { nombre: 'Sanaciones', cantidad: 22 },
+      ]);
+      const filas = await db.listarTrabajosEntrega('Sanaciones');
+      assert.equal(filas.length, 22, 'Incluye todo el servicio, no una sola página');
+      assert.equal(filas[0].ref, 'LISTA-INCLUIDO');
+      assert.equal(filas[0].tipo_servicio, 'trabajo');
+      assert.ok(filas.some(r => r.ref === 'LISTA-VINCULADO' && r.adelanto_vinculado_activo === true));
+      assert.ok(!filas.some(r => ['LISTA-RECARGO', 'LISTA-LECTURA', 'LISTA-PENDIENTE',
+        'LISTA-RECHAZADO', 'LISTA-HECHO', 'LISTA-ELIMINADO', 'LISTA-OTRO'].includes(r.ref)));
+      await assert.rejects(() => db.listarTrabajosEntrega(''), /servicio válido/i);
+    });
     // 12.000 trabajos en 4.000 compradores, con campos pesados de evidencia.
     await db.pool.query('DELETE FROM agendamientos');
     await db.pool.query(`INSERT INTO agendamientos(ref,data)

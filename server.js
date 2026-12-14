@@ -1643,7 +1643,7 @@ app.get('/admin', async function (req, res) {
         throw e;
       }
     }
-    const [registros, promos, codigos, usuarios, accesos, eliminados, realizados, catalogo, resumen, destinatarios, historialCatalogo, correosEvidencia] = await Promise.all([
+    const [registros, promos, codigos, usuarios, accesos, eliminados, realizados, catalogo, resumen, destinatarios, historialCatalogo, correosEvidencia, serviciosEntrega] = await Promise.all([
       tab === 'agenda' ? db.listarAgendaPanel({ ...req.query, tipo, sesion: req.sessionID }) : null,
       tab === 'promos' ? db.listarPromos() : [],
       tab === 'promos' ? db.listarCodigosConUsos() : [],
@@ -1656,6 +1656,7 @@ app.get('/admin', async function (req, res) {
       tab === 'usuarios' ? db.listarDestinatariosNotificaciones() : [],
       esAdmin && tab === 'catalogo' ? db.listarHistorialCatalogo(req.query) : null,
       correosFiltrados,
+      tab === 'agenda' && tipo === 'trabajo' ? db.listarServiciosEntrega() : [],
     ]);
     res.set('Cache-Control', 'no-store');
     return res.send(templates.adminDashboard({
@@ -1678,6 +1679,7 @@ app.get('/admin', async function (req, res) {
       historialCatalogo: historialCatalogo,
       correosEvidencia,
       resumen: resumen,
+      serviciosEntrega: serviciosEntrega,
       resumenCatalogo: tab === 'catalogo' ? catalogoUtil.resumen(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), catalogo) : {},
       cargaPorPestana: true,
       tabActiva: tab,
@@ -1755,6 +1757,32 @@ app.get('/admin/exportar/pdf', requiereAdmin, async function (req, res) {
   } catch (e) {
     console.error('[exportar/pdf]', e);
     res.status(500).send('Error al generar el PDF.');
+  }
+});
+
+app.get('/admin/exportar/entrega', requiereAdmin, async function (req, res) {
+  res.set('Cache-Control', 'private, no-store');
+  res.vary('Cookie');
+  const servicio = typeof req.query.servicio === 'string' ? req.query.servicio.trim() : '';
+  if (!servicio || servicio.length > 200) {
+    return res.status(400).type('text').send('Selecciona un servicio válido para preparar la lista.');
+  }
+  try {
+    const registros = await db.listarTrabajosEntrega(servicio);
+    if (!registros.length) {
+      return res.status(404).type('text').send('No quedan trabajos pagados pendientes para ese servicio. Actualiza la agenda e inténtalo de nuevo.');
+    }
+    const pdf = await exportar.generarPDFEntrega(registros, servicio, db.UPLOADS_DIR);
+    const slug = servicio.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'servicio';
+    const fecha = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="fresatanika-entrega-' + slug + '-' + fecha + '.pdf"');
+    res.send(pdf);
+  } catch (e) {
+    if (e.status === 400) return res.status(400).type('text').send(e.message);
+    console.error('[exportar/entrega]', e);
+    res.status(500).type('text').send('No se pudo preparar la lista de entrega.');
   }
 });
 

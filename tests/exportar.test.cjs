@@ -4,6 +4,8 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { PassThrough } = require('node:stream');
 const { inflateSync } = require('node:zlib');
+const fs = require('node:fs');
+const path = require('node:path');
 const XLSX = require('xlsx');
 const { parseHTML } = require('linkedom');
 const { generarExcel, generarPDF } = require('../lib/exportar');
@@ -260,5 +262,105 @@ test('Rutas protegidas exportan la agenda completa y coinciden con el panel tras
       }
     }
     assert.deepEqual([...fixture.trabajos.values()], beforeExport);
+  }
+});
+
+test('Lista PDF por servicio contiene todo el trabajo pagado pendiente y conserva fotos y prioridad', async () => {
+  const originales = [...fixture.trabajos.entries()].map(([ref, registro]) => [ref, structuredClone(registro)]);
+  const foto = 'fresa-lista-entrega-' + process.pid + '.png';
+  const rutaFoto = path.join('/tmp', foto);
+  await require('sharp')({
+    create: { width: 12, height: 12, channels: 3, background: '#F0A3C3' },
+  }).png().toFile(rutaFoto);
+  try {
+    fixture.trabajos.clear();
+    [
+      { ref: 'ENTREGA-URGENTE', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado',
+        cliente_nombre: 'Cliente Primero', objetivo_nombre: 'Persona Objetivo', objetivo_fecha_nac: '2000-01-02',
+        contacto: '@contacto', info_extra: 'Trabajar en calma', pedido_ref: 'PEDIDO-1',
+        adelanto: 'incluido', objetivo_foto: foto },
+      { ref: 'ENTREGA-NORMAL', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado',
+        cliente_nombre: 'Cliente Segundo', objetivo_nombre: 'Otra Persona', contacto: '@segundo',
+        pedido_ref: 'PEDIDO-2' },
+      { ref: 'ENTREGA-VINCULADO', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado',
+        cliente_nombre: 'Cliente Vinculado', adelanto_vinculado_activo: true,
+        adelanto_origen_ref: 'ENTREGA-RECARGO-VINCULADO' },
+      { ref: 'ENTREGA-RECARGO-VINCULADO', producto: 'Adelanto (urgencia)', tipo_servicio: 'trabajo',
+        estado: 'agendado', adelanto: 'solo', precio_cop: 28000, precio_usd: '10' },
+      { ref: 'ENTREGA-OTRA-CATEGORIA', producto: 'Amarres dulces', tipo_servicio: 'trabajo', estado: 'agendado' },
+      { ref: 'ENTREGA-LECTURA', producto: 'Sanaciones', tipo_servicio: 'lectura', estado: 'agendado' },
+      { ref: 'ENTREGA-PENDIENTE', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'pendiente_pago' },
+      { ref: 'ENTREGA-HECHO', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado', trabajo_hecho: true },
+      { ref: 'ENTREGA-ELIMINADO', producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado', eliminado_en: '2026-01-01' },
+      { ref: 'ENTREGA-ADELANTO-SUELTO', producto: 'Adelanto (urgencia)', tipo_servicio: 'trabajo',
+        estado: 'agendado', adelanto: 'solo', precio_cop: 28000, precio_usd: '10' },
+    ].forEach(registro => fixture.trabajos.set(registro.ref, registro));
+    for (let i = 0; i < 18; i++) {
+      const numero = String(i + 1).padStart(2, '0');
+      fixture.trabajos.set('ENTREGA-PAGINADA-' + numero, {
+        ref: 'ENTREGA-PAGINADA-' + numero, producto: 'Sanaciones', tipo_servicio: 'trabajo',
+        estado: 'agendado', cliente_nombre: 'Cliente de página ' + numero,
+        objetivo_nombre: 'Objetivo de página ' + numero,
+      });
+    }
+
+    const panel = await (await fetch(url + '/admin?tipo=trabajo', {
+      headers: { Cookie: cookie },
+    })).text();
+    const documento = parseHTML(panel).document;
+    const selector = documento.querySelector('#servicio-lista-entrega');
+    assert.ok(selector, 'La agenda de trabajos ofrece el selector de servicio');
+    assert.deepEqual([...selector.querySelectorAll('option')].map(o => o.textContent),
+      ['Elige un servicio', 'Amarres dulces · 1 pendiente', 'Sanaciones · 21 pendientes']);
+
+    const sinSesion = await fetch(url + '/admin/exportar/entrega?servicio=Sanaciones', { redirect: 'manual' });
+    assert.equal(sinSesion.status, 302, 'La descarga requiere sesión del panel');
+
+    const ingresoAsistente = await fetch(url + '/admin/login', {
+      method: 'POST', redirect: 'manual', headers: { Origin: url },
+      body: new URLSearchParams({ password: 'isolated-assistant-test' }),
+    });
+    const cookieAsistente = ingresoAsistente.headers.get('set-cookie').split(';')[0];
+    const descargaAsistente = await fetch(url + '/admin/exportar/entrega?servicio=Sanaciones', {
+      headers: { Cookie: cookieAsistente },
+    });
+    assert.equal(descargaAsistente.status, 200, 'Conserva el acceso de asistentes a las descargas del panel');
+    await descargaAsistente.arrayBuffer();
+
+    const respuesta = await fetch(url + '/admin/exportar/entrega?servicio=Sanaciones', {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(respuesta.status, 200);
+    assert.match(respuesta.headers.get('content-type'), /application\/pdf/);
+    assert.match(respuesta.headers.get('cache-control'), /no-store/);
+    assert.match(respuesta.headers.get('content-disposition'), /fresatanika-entrega-sanaciones-/);
+    const buffer = Buffer.from(await respuesta.arrayBuffer());
+    const contenido = textoPDF(buffer);
+    for (const texto of ['Sanaciones', 'Cliente Primero', 'Cliente Segundo', 'Persona Objetivo',
+      '2000-01-02', '@contacto', 'PEDIDO-1', 'Trabajar en calma', 'PRIORIDAD',
+      '21 trabajos pendientes', 'Cliente Vinculado', 'ENTREGA-VINCULADO',
+      'Cliente de página 18', 'ENTREGA-PAGINADA-18']) {
+      assert.ok(contenido.includes(texto), 'El PDF incluye ' + texto);
+    }
+    for (const excluido of ['ENTREGA-OTRA-CATEGORIA', 'ENTREGA-LECTURA', 'ENTREGA-PENDIENTE',
+      'ENTREGA-HECHO', 'ENTREGA-ELIMINADO', 'ENTREGA-ADELANTO-SUELTO', 'ENTREGA-RECARGO-VINCULADO']) {
+      assert.ok(!contenido.includes(excluido), 'El PDF excluye ' + excluido);
+    }
+    assert.match(buffer.toString('latin1'), /\/Subtype \/Image/, 'La foto del objetivo se incrusta en el PDF');
+    assert.ok((buffer.toString('latin1').match(/\/Type \/Page\b/g) || []).length >= 3,
+      'La lista completa se pagina en lugar de omitir trabajos');
+
+    const vacia = await fetch(url + '/admin/exportar/entrega?servicio=No%20existe', {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(vacia.status, 404);
+    const sinServicio = await fetch(url + '/admin/exportar/entrega', {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(sinServicio.status, 400);
+  } finally {
+    fixture.trabajos.clear();
+    originales.forEach(([ref, registro]) => fixture.trabajos.set(ref, registro));
+    fs.rmSync(rutaFoto, { force: true });
   }
 });

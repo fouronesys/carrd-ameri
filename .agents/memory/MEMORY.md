@@ -14,3 +14,4 @@
 - [Plazos de entrega con urgencia](plazos-entrega-urgencia.md) — la urgencia vinculada cuenta desde ambos pagos, nunca desde la reasignación ni ampliando el plazo normal.
 - [Privacidad de borradores](agenda-draft-privacy.md) — advertir antes de descartar notas y archivos; no persistir datos sensibles ni reenviar evidencia automáticamente.
 - [Coordinación de archivos](limpieza-archivos.md) — usar bloqueos transaccionales, no de sesión, al coordinar subidas y limpieza mediante un agrupador PostgreSQL.
+- [Paginación de PDFKit](pdfkit-pagination.md) — los textos de pie fuera del margen de contenido pueden crear páginas extra; verifica las páginas renderizadas.
