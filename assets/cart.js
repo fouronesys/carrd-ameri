@@ -515,6 +515,9 @@
       '<div class="fc-panel">' +
       '<div class="fc-head"><h3>Tu carrito</h3><button class="fc-x" id="fc-close">×</button></div>' +
       '<div class="fc-body">' +
+      (PAUSA_AGENDAMIENTO.activa
+        ? '<div class="fc-pausa-aviso" role="status"><strong>✦ Agenda pausada:</strong> ' + esc(PAUSA_AGENDAMIENTO.mensaje) + '</div>'
+        : '') +
       (vacio
         ? '<div class="fc-vacio">Tu carrito está vacío.<br>Agrega servicios desde el catálogo con “＋ Carrito”.</div>'
         : filas +
@@ -523,7 +526,9 @@
       '</div>' +
       '<div class="fc-foot">' +
       (vacio ? '' :
-        '<button class="fc-btn primario" id="fc-ir-checkout">Finalizar compra</button>' +
+        '<button class="fc-btn primario" id="fc-ir-checkout"' +
+        (PAUSA_AGENDAMIENTO.activa ? ' disabled' : '') + '>' +
+        (PAUSA_AGENDAMIENTO.activa ? 'Agendamientos pausados' : 'Finalizar compra') + '</button>' +
         '<button class="fc-btn sec" id="fc-vaciar">Vaciar carrito</button>') +
       '</div></div>';
 
@@ -835,6 +840,7 @@
   var metodoCheckout = 'wompi';
 
   function abrirCheckout() {
+    if (PAUSA_AGENDAMIENTO.activa) { abrirPanel(); return; }
     if (estado.items.length === 0) { abrirPanel(); return; }
     metodoCheckout = 'wompi';
 
@@ -1376,11 +1382,22 @@
     return resp.json().then(function (data) { return { ok: resp.ok, data: data || {} }; });
   }
 
+  var PAUSA_AGENDAMIENTO = {
+    activa: Boolean(document.body && document.body.hasAttribute('data-agendamiento-pausado')),
+    mensaje: 'Del 20 de diciembre al 5 de enero no estaremos agendando servicios. Retomamos los agendamientos a partir del 6 de enero.'
+  };
+
   function cargarConfig() {
     CONFIG_LISTA = fetch('/api/config', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
         if (cfg && cfg.wompiPublicKey) WOMPI_PUBLIC_KEY = String(cfg.wompiPublicKey);
+        if (cfg && cfg.pausaAgendamiento) {
+          PAUSA_AGENDAMIENTO = {
+            activa: Boolean(cfg.pausaAgendamiento.activa),
+            mensaje: String(cfg.pausaAgendamiento.mensaje || PAUSA_AGENDAMIENTO.mensaje)
+          };
+        }
       }).catch(function () {});
     return CONFIG_LISTA;
   }

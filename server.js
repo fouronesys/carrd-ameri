@@ -19,6 +19,7 @@ const catalogoUtil = require('./lib/catalogo');
 const catalogoCompra = require('./lib/catalogo-compra');
 const catalogoPrecios = require('./lib/catalogo-precios');
 const { versionarScripts } = require('./lib/version-assets');
+const pausaAgendamiento = require('./lib/pausa-agendamiento');
 const { crearClienteWompi } = require('./lib/wompi');
 const { crearDivisas } = require('./lib/divisas');
 const { crearCotizaciones, datosBooking, huellaCotizacion } = require('./lib/cotizaciones');
@@ -788,6 +789,11 @@ app.get('/api/divisas', async function (req, res) {
   } catch (e) { res.status(503).json({ ok: false, error: e.message }); }
 });
 app.post('/api/cotizacion', mismoOrigen, async function (req, res) {
+  const pausa = pausaAgendamiento.estado();
+  if (pausa.activa) {
+    res.set('Cache-Control', 'no-store');
+    return res.status(503).json({ ok: false, pausa: true, error: pausa.mensaje });
+  }
   try {
     res.set('Cache-Control', 'no-store');
     res.json(await cotizaciones.crear(req.body || {}));
@@ -799,6 +805,7 @@ app.get('/api/config', function (req, res) {
     wompiPublicKey: WOMPI_PUBLIC_KEY,
     comision: { pct: WOMPI_COM_PCT, fijo: WOMPI_COM_FIJO, iva: WOMPI_IVA },
     telegram: CONTACTO_TELEGRAM,
+    pausaAgendamiento: pausaAgendamiento.estado(),
   });
 });
 
@@ -937,6 +944,11 @@ const subirArchivos = cargaProtegida(upload.fields([
 ]));
 
 app.post('/api/booking', function (req, res) {
+  const pausa = pausaAgendamiento.estado();
+  if (pausa.activa) {
+    res.set('Cache-Control', 'no-store');
+    return res.status(503).json({ ok: false, pausa: true, error: pausa.mensaje });
+  }
   subirArchivos(req, res, async function (err) {
     if (err) {
       const msg = err.code === 'LIMIT_FILE_SIZE'
@@ -1247,6 +1259,11 @@ app.get('/gracias/:ref', async function (req, res) {
 const subirArchivosCheckout = cargaProtegida(upload.any());
 
 app.post('/api/checkout', function (req, res) {
+  const pausa = pausaAgendamiento.estado();
+  if (pausa.activa) {
+    res.set('Cache-Control', 'no-store');
+    return res.status(503).json({ ok: false, pausa: true, error: pausa.mensaje });
+  }
   subirArchivosCheckout(req, res, async function (err) {
     if (err) {
       const msg = err.code === 'LIMIT_FILE_SIZE'
@@ -2622,8 +2639,10 @@ async function enviarIndex(req, res, status) {
     }
     const catalogo = await db.listarCatalogoActivo();
     const integrado = catalogoUtil.integrar(indexCache, catalogo, renderServicio, renderCatalogoDinamico);
-    const html = catalogoPrecios.aplicarHtml(integrado, ORIGINALES_PRECIOS, catalogo)
-      .split('__BASE_URL__').join(urlBase(req));
+    const html = pausaAgendamiento.inyectarEnHtml(
+      catalogoPrecios.aplicarHtml(integrado, ORIGINALES_PRECIOS, catalogo)
+        .split('__BASE_URL__').join(urlBase(req))
+    );
     res.set('Cache-Control', 'no-store');
     res.status(status || 200).type('html').send(html);
   } catch (e) {

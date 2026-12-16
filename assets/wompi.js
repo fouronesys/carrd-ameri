@@ -1,16 +1,55 @@
 (function () {
   // Sin llave de respaldo: la llave pública llega SOLO desde /api/config.
   var WOMPI_PUBLIC_KEY = '';
+  var PAUSA_AGENDAMIENTO = {
+    activa: Boolean(document.body && document.body.hasAttribute('data-agendamiento-pausado')),
+    mensaje: 'Del 20 de diciembre al 5 de enero no estaremos agendando servicios. Retomamos los agendamientos a partir del 6 de enero.'
+  };
 
   function cargarConfig() {
     return fetch('/api/config', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
         if (cfg && cfg.wompiPublicKey) WOMPI_PUBLIC_KEY = String(cfg.wompiPublicKey);
+        if (cfg && cfg.pausaAgendamiento) {
+          PAUSA_AGENDAMIENTO = {
+            activa: Boolean(cfg.pausaAgendamiento.activa),
+            mensaje: String(cfg.pausaAgendamiento.mensaje || PAUSA_AGENDAMIENTO.mensaje)
+          };
+        }
       })
       .catch(function () {});
   }
   var CONFIG_LISTA = cargarConfig();
+
+  function mostrarAvisoPausa() {
+    var existente = document.getElementById('fs-pausa-modal-bg');
+    if (existente) existente.remove();
+    var fondo = document.createElement('div');
+    fondo.id = 'fs-pausa-modal-bg';
+    fondo.className = 'fs-pausa-modal-bg';
+    fondo.setAttribute('role', 'dialog');
+    fondo.setAttribute('aria-modal', 'true');
+    fondo.setAttribute('aria-label', 'Agendamientos pausados');
+    var caja = document.createElement('div');
+    caja.className = 'fs-pausa-modal';
+    var h3 = document.createElement('h3');
+    h3.textContent = '✦ Agenda pausada temporalmente ✦';
+    var p = document.createElement('p');
+    p.textContent = PAUSA_AGENDAMIENTO.mensaje;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Entendido';
+    function cerrar() { fondo.remove(); }
+    btn.addEventListener('click', cerrar);
+    fondo.addEventListener('click', function (ev) { if (ev.target === fondo) cerrar(); });
+    caja.appendChild(h3);
+    caja.appendChild(p);
+    caja.appendChild(btn);
+    fondo.appendChild(caja);
+    document.body.appendChild(fondo);
+    btn.focus();
+  }
 
   function llavePublica() {
     return CONFIG_LISTA.then(function () {
@@ -648,6 +687,10 @@
     }
 
     return function abrirModal(nombre, precioCOP, precioTexto, precioUSD, modo, hechizoInfo, esExtra, esAdelanto, catalogoId) {
+      if (PAUSA_AGENDAMIENTO.activa) {
+        mostrarAvisoPausa();
+        return;
+      }
       var extra = !!esExtra;
       estado.esExtra = extra;
       estado.catalogoId = catalogoId || '';

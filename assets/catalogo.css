@@ -145,3 +145,74 @@ select.fsb-input {
   .fsb-popover { animation: none; }
   .fsb-bar, .fsb-trigger { transition: none; }
 }
+
+.fs-pausa-banner {
+  position: sticky;
+  top: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  background: linear-gradient(135deg, rgba(58, 16, 36, 0.97), rgba(22, 4, 13, 0.97));
+  border-bottom: 1px solid rgba(240, 163, 195, 0.42);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: #f9e4ee;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+.fs-pausa-banner strong { color: #f0a3c3; font-weight: 700; }
+.fs-pausa-orn { color: #f0a3c3; font-size: 13px; flex-shrink: 0; }
+.fs-pausa-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(16, 1, 9, 0.82);
+  backdrop-filter: blur(4px);
+}
+.fs-pausa-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 22px;
+  border-radius: 16px;
+  border: 1px solid rgba(240, 163, 195, 0.35);
+  background: linear-gradient(160deg, #240816, #12020a);
+  color: #f7e2ec;
+  font-family: 'Poppins', sans-serif;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+}
+.fs-pausa-modal h3 { margin: 0 0 10px; color: #f0a3c3; font-size: 16px; font-weight: 700; letter-spacing: 0.03em; }
+.fs-pausa-modal p { margin: 0 0 18px; font-size: 13.5px; line-height: 1.6; color: #f1d4e2; }
+.fs-pausa-modal button {
+  padding: 10px 26px;
+  border-radius: 30px;
+  border: 1px solid rgba(240, 163, 195, 0.45);
+  background: linear-gradient(135deg, #8a3d5e, #5f2740);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fc-pausa-aviso {
+  margin: 0 0 12px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(240, 163, 195, 0.36);
+  background: rgba(125, 55, 84, 0.22);
+  color: #f8dfe9;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.fc-pausa-aviso strong { color: #f0a3c3; }
+@media (max-width: 480px) {
+  .fs-pausa-banner { font-size: 12px; padding: 10px 12px; gap: 7px; }
+}
