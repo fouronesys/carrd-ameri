@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const XLSX = require('xlsx');
 const { parseHTML } = require('linkedom');
-const { generarExcel, generarPDF } = require('../lib/exportar');
+const { generarExcel, generarPDF, generarPDFEntrega } = require('../lib/exportar');
 const { describirTarifa } = require('../lib/reporte-tarifas');
 
 function tarifasSinteticas() {
@@ -363,4 +363,31 @@ test('Lista PDF por servicio contiene todo el trabajo pagado pendiente y conserv
     originales.forEach(([ref, registro]) => fixture.trabajos.set(ref, registro));
     fs.rmSync(rutaFoto, { force: true });
   }
+});
+
+test('Lista PDF maneja foto ausente, nombre con espacios e instrucciones muy largas sin páginas vacías', async () => {
+  const notaLarga = Array.from({ length: 140 }, (_, i) =>
+    'Instrucción detallada número ' + (i + 1) + ' para comprobar saltos limpios entre páginas.'
+  ).join(' ');
+  const pdf = await generarPDFEntrega([
+    {
+      ref: 'LARGA-1',
+      producto: '  Ritual Especial con Nombre Bastante Largo para Probar el Ajuste del Encabezado  ',
+      tipo_servicio: 'trabajo',
+      estado: 'agendado',
+      cliente_nombre: 'Cliente Con Nombre Largo Para Dos Líneas En El Encabezado',
+      objetivo_nombre: 'Objetivo Uno',
+      contacto: '@cliente_largo',
+      objetivo_foto: 'inexistente.jpg',
+      info_extra: notaLarga,
+      adelanto: 'incluido',
+    },
+  ], 'Ritual Especial con Nombre Bastante Largo para Probar el Ajuste del Encabezado', '/tmp');
+  const contenido = textoPDF(pdf);
+  const totalPaginas = (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+  assert.ok(totalPaginas >= 2, 'La nota extensa continúa en páginas siguientes');
+  assert.ok(contenido.includes('Foto no disponible'), 'Muestra aviso cuando la foto no está disponible');
+  assert.ok(contenido.includes('Instrucciones (continuación)'), 'Continúa las instrucciones con tarjeta propia');
+  assert.ok(contenido.includes('Página ' + totalPaginas), 'Todas las páginas tienen numeración coherente sin hojas en blanco extra');
+  assert.ok(!contenido.includes('Página ' + (totalPaginas + 1)));
 });

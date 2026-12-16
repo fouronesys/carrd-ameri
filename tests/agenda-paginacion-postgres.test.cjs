@@ -406,7 +406,7 @@ test('Agenda PostgreSQL: grupos íntegros, prioridad, búsqueda global, entrega 
         { ref: 'LISTA-INCLUIDO', cliente_id: 'LISTA-INCLUIDO-C', producto: 'Sanaciones',
           tipo_servicio: 'trabajo', estado: 'agendado', adelanto: 'incluido', pagado_en: '2026-06-01' },
         { ref: 'LISTA-VINCULADO', cliente_id: 'LISTA-VINCULADO-C', pedido_ref: 'LISTA-PEDIDO',
-          producto: 'Sanaciones', tipo_servicio: 'trabajo', estado: 'agendado', pagado_en: '2026-06-02' },
+          producto: '  Sanaciones  ', tipo_servicio: 'trabajo', estado: 'agendado', pagado_en: '2026-06-02' },
         { ref: 'LISTA-RECARGO', cliente_id: 'LISTA-VINCULADO-C', pedido_ref: 'LISTA-PEDIDO',
           producto: 'Adelanto (urgencia)', tipo_servicio: 'trabajo', adelanto: 'solo',
           adelanto_servicio_ref: 'LISTA-VINCULADO', estado: 'agendado', pagado_en: '2026-06-02' },
@@ -425,11 +425,12 @@ test('Agenda PostgreSQL: grupos íntegros, prioridad, búsqueda global, entrega 
         { nombre: 'Amarres dulces', cantidad: 1 },
         { nombre: 'Sanaciones', cantidad: 22 },
       ]);
-      const filas = await db.listarTrabajosEntrega('Sanaciones');
+      const filas = await db.listarTrabajosEntrega('  Sanaciones  ');
       assert.equal(filas.length, 22, 'Incluye todo el servicio, no una sola página');
       assert.equal(filas[0].ref, 'LISTA-INCLUIDO');
+      assert.equal(filas[1].ref, 'LISTA-VINCULADO', 'El adelanto vinculado también se ordena antes de los normales');
+      assert.equal(filas[1].adelanto_vinculado_activo, true);
       assert.equal(filas[0].tipo_servicio, 'trabajo');
-      assert.ok(filas.some(r => r.ref === 'LISTA-VINCULADO' && r.adelanto_vinculado_activo === true));
       assert.ok(!filas.some(r => ['LISTA-RECARGO', 'LISTA-LECTURA', 'LISTA-PENDIENTE',
         'LISTA-RECHAZADO', 'LISTA-HECHO', 'LISTA-ELIMINADO', 'LISTA-OTRO'].includes(r.ref)));
       await assert.rejects(() => db.listarTrabajosEntrega(''), /servicio válido/i);
